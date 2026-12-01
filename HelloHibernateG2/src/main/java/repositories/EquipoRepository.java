@@ -1,6 +1,7 @@
 package repositories;
 
 import models.Equipo;
+import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 
 import java.util.List;
@@ -50,4 +51,30 @@ public class EquipoRepository implements Repository<Equipo ,Long>{
     public void delete(Equipo entity) {
 
     }
+
+    public Long count(String cat){
+        Session session=sessionFactory.getCurrentSession();
+        return session.createQuery("Select count(e) from Equipo e where lower(e.categoria)=lower( :categoria)",Long.class)
+                .setParameter("categoria",cat)
+                .getSingleResult();
+    }
+    public List<Equipo> disponibleCategoria(String categoria){
+        Session session=sessionFactory.getCurrentSession();
+        return session.createQuery("SELECT e FROM Equipo e " +
+                        "WHERE e.disponible = true " +
+                        "AND lower(e.categoria) = lower(:categoria) " +
+                        "ORDER BY e.nombre ASC", Equipo.class)
+                .setParameter("categoria", categoria.trim())
+                .getResultList();
+    }
+    public List<Equipo> buscadorPorNombre(String texto){
+        Session session=sessionFactory.getCurrentSession();
+        return session.createQuery("SELECT e FROM Equipo e " +
+                        "WHERE lower(e.nombre) LIKE lower(:texto) " +
+                        "ORDER BY e.nombre ASC", Equipo.class)
+                .setParameter("texto", "%" + texto.trim() + "%")
+                .getResultList();
+    }
+
+
 }

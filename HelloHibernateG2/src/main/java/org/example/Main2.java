@@ -14,5 +14,6 @@ public class Main2 {
                 repo
         );
         service.añadirNewEquipo("Equipo1Prubea","Categoria");
+        System.out.println(service.totalEquipo("TABLET"));
     }
 }
