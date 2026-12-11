@@ -22,7 +22,7 @@ public class HibernateServices {
         this.mascotaRepository = mascotaRepository;
     }
 
-    // H6 Guardar una mascota nueva junto con sus visitas en una sola operación
+    // H6: Guardar una mascota nueva junto con sus visitas en una sola operación
     public void guardarMascotaConVisitas(Mascota mascota, List<Visita> visitas) {
         if (mascota == null) {
             throw new IllegalArgumentException("La mascota no puede ser nula");
@@ -40,6 +40,7 @@ public class HibernateServices {
                     session.persist(v);
                 }
             }
+
             transaction.commit();
         } catch (Exception e) {
             if (transaction != null && transaction.isActive()) {
@@ -48,7 +49,6 @@ public class HibernateServices {
             throw new RuntimeException("Error al guardar la mascota con sus visitas", e);
         }
     }
-
 
     // H8: Mover una visita a otra mascota conservando fecha, motivo e importe
     public void moverVisita(Long visitaId, Long mascotaDestinoId) {
@@ -72,8 +72,10 @@ public class HibernateServices {
 
             Mascota origen = visita.getMascota();
             visita.setMascota(destino);
+            session.flush();
 
-            if (destino.getUltima_visita() == null || (visita.getFecha() != null && visita.getFecha().after(destino.getUltima_visita()))) {
+            if (destino.getUltima_visita() == null
+                    || (visita.getFecha() != null && visita.getFecha().after(destino.getUltima_visita()))) {
                 destino.setUltima_visita(visita.getFecha());
             }
 
@@ -84,15 +86,36 @@ public class HibernateServices {
                         .uniqueResult();
                 origen.setUltima_visita(ultimaOrigen);
             }
-        }catch (Exception e){
+
+            transaction.commit();
+        } catch (Exception e) {
             if (transaction != null && transaction.isActive()) {
                 transaction.rollback();
             }
             throw new RuntimeException("Error al mover la visita", e);
-        } finally {
+        }
+    }
+
+    // H9: Listar visitas cuyo importe supere un mínimo dado, ordenadas de mayor a menor
+    public List<Visita> visitasCaras(double importeMinimo) {
+        var session = sessionFactory.getCurrentSession();
+        Transaction transaction = null;
+        try {
+            transaction = session.beginTransaction();
+
+            List<Visita> visitas = session.createQuery(
+                            "FROM Visita v WHERE v.importe > :minimo ORDER BY v.importe DESC",
+                            Visita.class)
+                    .setParameter("minimo", importeMinimo)
+                    .list();
+
+            transaction.commit();
+            return visitas;
+        } catch (Exception e) {
             if (transaction != null && transaction.isActive()) {
-                transaction.commit();
+                transaction.rollback();
             }
+            throw new RuntimeException("Error al listar las visitas caras", e);
         }
     }
 }
