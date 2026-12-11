@@ -2,8 +2,8 @@ package org.example.Services;
 
 import org.example.Models.Mascota;
 import org.example.Models.Visita;
-import org.example.Repository.Repository;
-import org.hibernate.Session;
+import org.example.Repository.MascotaRepository;
+import org.example.Repository.VisitaRepository;
 import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
 
@@ -13,72 +13,86 @@ import java.util.List;
 public class HibernateServices {
 
     private final SessionFactory sessionFactory;
-    private final Repository<Mascota, Long> mascotaRepository;
-    private final Repository<Visita, Long> visitaRepository;
+    private final VisitaRepository visitaRepository;
+    private final MascotaRepository mascotaRepository;
 
-    public HibernateServices(
-            SessionFactory sessionFactory,
-            Repository<Mascota, Long> mascotaRepository,
-            Repository<Visita, Long> visitaRepository
-    ) {
+    public HibernateServices(SessionFactory sessionFactory, VisitaRepository visitaRepository, MascotaRepository mascotaRepository) {
         this.sessionFactory = sessionFactory;
-        this.mascotaRepository = mascotaRepository;
         this.visitaRepository = visitaRepository;
+        this.mascotaRepository = mascotaRepository;
     }
 
-    //Historia usuario 6
-    public List<Visita> GuardarMascotasPorVisita(Long mascotaId) {
-        if (mascotaId == null) {
-            throw new IllegalArgumentException("El ID de la mascota no puede ser nulo");
+    // H6 Guardar una mascota nueva junto con sus visitas en una sola operación
+    public void guardarMascotaConVisitas(Mascota mascota, List<Visita> visitas) {
+        if (mascota == null) {
+            throw new IllegalArgumentException("La mascota no puede ser nula");
         }
-
-        Session session = sessionFactory.getCurrentSession();
-        Transaction tx = session.beginTransaction();
-
+        var session = sessionFactory.getCurrentSession();
+        Transaction transaction = null;
         try {
-            Mascota mascota = mascotaRepository.findById(mascotaId)
-                    .orElseThrow(() -> new IllegalArgumentException("No existe mascota con ID: " + mascotaId));
+            transaction = session.beginTransaction();
 
-            List<Visita> visitas = session.createQuery("from Visita where id_mascota = :mascotaId", Visita.class)
-                    .setParameter("mascotaId", mascota.getId())
-                    .getResultList();
+            session.persist(mascota);
 
-            tx.commit();
-            return visitas;
-        } catch (Exception e) {
-            if (tx != null && tx.isActive()) {
-                tx.rollback();
+            if (visitas != null) {
+                for (Visita v : visitas) {
+                    v.setMascota(mascota);
+                    session.persist(v);
+                }
             }
-            throw new RuntimeException("Error al obtener las visitas de la mascota", e);
+            transaction.commit();
+        } catch (Exception e) {
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
+            }
+            throw new RuntimeException("Error al guardar la mascota con sus visitas", e);
         }
     }
-    public Visita registrarVisita(Long mascotaId, Date Ultimafecha) {
-        if (mascotaId == null) {
-            throw new IllegalArgumentException("El ID de la mascota no puede ser nulo");
-        }
-        if (Ultimafecha == null) {
-            throw new IllegalArgumentException("La fecha de la visita no puede ser nula");
-        }
 
-        Session session = sessionFactory.getCurrentSession();
-        Transaction tx = session.beginTransaction();
 
+    // H8: Mover una visita a otra mascota conservando fecha, motivo e importe
+    public void moverVisita(Long visitaId, Long mascotaDestinoId) {
+        if (visitaId == null || mascotaDestinoId == null) {
+            throw new IllegalArgumentException("Los IDs no pueden ser nulos");
+        }
+        var session = sessionFactory.getCurrentSession();
+        Transaction transaction = null;
         try {
-            Mascota mascota = mascotaRepository.findById(mascotaId)
-                    .orElseThrow(() -> new IllegalArgumentException("No existe mascota con ID: " + mascotaId));//comprobar que hay mascota con ese id
+            transaction = session.beginTransaction();
 
-            Visita visita = new Visita();
-            visita.setId_mascota(mascota.getId());
-            visita.setFecha(Ultimafecha);
+            Visita visita = session.find(Visita.class, visitaId);
+            Mascota destino = session.find(Mascota.class, mascotaDestinoId);
 
-            Visita guardada = visitaRepository.save(visita);
-            tx.commit();
-            return guardada;
-        } catch (Exception e) {
-            if (tx != null && tx.isActive()) {
-                tx.rollback();
+            if (visita == null) {
+                throw new IllegalArgumentException("No existe visita con ID: " + visitaId);
             }
-            throw new RuntimeException("Error al registrar la visita", e);
+            if (destino == null) {
+                throw new IllegalArgumentException("No existe mascota destino con ID: " + mascotaDestinoId);
+            }
+
+            Mascota origen = visita.getMascota();
+            visita.setMascota(destino);
+
+            if (destino.getUltima_visita() == null || (visita.getFecha() != null && visita.getFecha().after(destino.getUltima_visita()))) {
+                destino.setUltima_visita(visita.getFecha());
+            }
+
+            if (origen != null && origen.getId() != null) {
+                Date ultimaOrigen = session.createQuery(
+                                "SELECT MAX(v.fecha) FROM Visita v WHERE v.mascota.id = :origenId", Date.class)
+                        .setParameter("origenId", origen.getId())
+                        .uniqueResult();
+                origen.setUltima_visita(ultimaOrigen);
+            }
+        }catch (Exception e){
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
+            }
+            throw new RuntimeException("Error al mover la visita", e);
+        } finally {
+            if (transaction != null && transaction.isActive()) {
+                transaction.commit();
+            }
         }
     }
 }
