@@ -45,8 +45,24 @@ public class MascotaRepository implements Repository<Mascota, Long> {
 
     @Override
     public void delete(Mascota entity) {
+        if (entity.getId()==null){
+            throw new IllegalArgumentException("No puede ser nulo el ID");
+        }
     var session=sessionFactory.getCurrentSession();
-
+    var transaction=session.beginTransaction();
+    try {
+        Long id=entity.getId();
+        Mascota mascota=session.find(Mascota.class,id);
+        if (mascota!=null){
+            session.remove(mascota);
+        }
+        transaction.commit();
+    }catch (Exception e){
+        if (transaction!=null && transaction.isActive()){
+            transaction.rollback();
+        }
+        throw new RuntimeException("Error al eliminar la mascota",e);
+    }
     }
 }
 
