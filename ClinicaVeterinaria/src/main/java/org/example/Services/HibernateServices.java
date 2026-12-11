@@ -80,6 +80,7 @@ public class HibernateServices {
             }
 
             if (origen != null && origen.getId() != null) {
+                //maximo de fecha de visita para la mascota
                 Date ultimaOrigen = session.createQuery(
                                 "SELECT MAX(v.fecha) FROM Visita v WHERE v.mascota.id = :origenId", Date.class)
                         .setParameter("origenId", origen.getId())
@@ -102,7 +103,7 @@ public class HibernateServices {
         Transaction transaction = null;
         try {
             transaction = session.beginTransaction();
-
+            //consulta de que el importe de la visita sea mayor al importe minimo y ordenado de mayor a menor
             List<Visita> visitas = session.createQuery(
                             "FROM Visita v WHERE v.importe > :minimo ORDER BY v.importe DESC",
                             Visita.class)
