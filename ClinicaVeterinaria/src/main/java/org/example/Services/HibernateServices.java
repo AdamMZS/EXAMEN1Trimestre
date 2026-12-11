@@ -26,8 +26,8 @@ public class HibernateServices {
         this.visitaRepository = visitaRepository;
     }
 
-
-    public List<Visita> obtenerVisitasPorMascota(Long mascotaId) {
+    //Historia usuario 6
+    public List<Visita> GuardarMascotasPorVisita(Long mascotaId) {
         if (mascotaId == null) {
             throw new IllegalArgumentException("El ID de la mascota no puede ser nulo");
         }

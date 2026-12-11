@@ -7,6 +7,7 @@ import lombok.Data;
 import java.util.Date;
 
 @Data
+@Entity
 @Table(name = "mascota")
 public class Mascota {
  @Id
