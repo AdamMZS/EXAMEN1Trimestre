@@ -6,25 +6,48 @@ import org.hibernate.SessionFactory;
 import java.util.List;
 import java.util.Optional;
 
-public class MascotaRepository implements Repository {
+public class MascotaRepository implements Repository<Mascota, Long> {
     private SessionFactory sessionFactory;
-    @Override
-    public Optional findById(Object o) {
-        return Optional.ofNullable(sessionFactory.getCurrentSession().find(Mascota.class,o));
+    public MascotaRepository(SessionFactory sessionFactory) {
+        this.sessionFactory = sessionFactory;
     }
 
     @Override
-    public List findAll() {
-        return List.of();
+    public Optional <Mascota> findById(Long id) {
+        return Optional.ofNullable(sessionFactory.getCurrentSession().find(Mascota.class,id));
     }
 
     @Override
-    public Object save(Object entity) {
-        return null;
+    public List <Mascota> findAll() {
+        return sessionFactory.getCurrentSession().createQuery("from Mascota",Mascota.class)
+                .list();
     }
 
     @Override
-    public void delete(Object entity) {
+    public Mascota save(Mascota entity) {
+        var session = sessionFactory.getCurrentSession();
+        Mascota existente=null;
+        if(entity.getId()!=null){
+            existente=session.find(Mascota.class,entity.getId());
+        }
+        if (existente==null && entity.getNombre()!=null){
+            existente=session.createQuery("from Mascota where nombre = :nombre",Mascota.class)
+                    .setParameter("nombre",entity.getNombre())
+                    .uniqueResultOptional()
+                    .orElse(null);
+        }
+        if (existente!=null){
+            return existente;
+        }
+        session.persist(entity);
+        return entity;
+    }
+
+    @Override
+    public void delete(Mascota entity) {
+    var session=sessionFactory.getCurrentSession();
 
     }
 }
+
+

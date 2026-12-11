@@ -12,16 +12,13 @@ public class Mascota {
  @Id
  @GeneratedValue(strategy = GenerationType.IDENTITY)
  private Long id;
+ private String nombre;
+ private String especie;
+ private String nombre_dueno;
+ private String telefono_dueno;
  private String motivo;
- private Date fecha;
+ private Date fecha_nacimiento;
  private double importe;
-
- @ManyToOne(
-         fetch = FetchType.EAGER,
-         optional = false,
-         cascade = CascadeType.PERSIST
- )
- @Column(name = "mascota_id")
- private int mascota_id;
+private Date ultima_visita;
 
 }

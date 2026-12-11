@@ -1,10 +1,7 @@
 package org.example.Models;
 
 
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Data;
 
 @Data
@@ -17,5 +14,11 @@ public class Visita {
     private String motivo;
     private String diagnostico;
     private String tratamiento;
+    @ManyToOne(
+            fetch = FetchType.EAGER,
+            optional = false,
+            cascade = CascadeType.PERSIST
+    )
+    @Column(name = "id_mascota")
     private Long id_mascota;
 }
